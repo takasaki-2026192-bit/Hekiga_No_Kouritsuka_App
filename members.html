@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>壁画アプリ</title>
+        <meta name="theme-color" content="#1b2240" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="members">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>メニュー</h2>
+        <button class="close-btn" id="closeBtn" aria-label="メニューを閉じる">
+          ✕
+        </button>
+      </div>
+      <nav class="sidebar-tabs">
+        <a class="tab-btn" data-tab="home" href="index.html">ホーム</a>
+        <a class="tab-btn" data-tab="schedule" href="schedule.html">スケジュール</a>
+        <a class="tab-btn active" data-tab="members" href="members.html">壁画メンバー</a>
+        <a class="tab-btn" data-tab="tasks" href="tasks.html">作業内容</a>
+        <a class="tab-btn" data-tab="stock" href="stock.html">在庫</a>
+        <a class="tab-btn" data-tab="blueprints" href="blueprints.html">設計図</a>
+        <a class="tab-btn" data-tab="wallart" href="wallart.html">壁画生成</a>
+        <a class="tab-btn" data-tab="others" href="others.html">その他</a>
+        <a class="tab-btn" data-tab="settings" href="settings.html">設定</a>
+      </nav>
+    </aside>
+
+    <div class="sidebar-overlay" id="overlay"></div>
+
+    <div class="main-wrapper">
+      <header class="site-header">
+        <button class="hamburger" id="hamburgerBtn" aria-label="メニューを開く">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+        <h1>
+          <a href="index.html" id="homeLink" aria-label="ホームに戻る">壁画アプリ</a>
+        </h1>
+      </header>
+
+      <main class="main-content">
+        <section class="tab-content active" id="members-tab">
+          <div class="container page-panel">
+            <h2>壁画メンバー</h2>
+            <div id="memberGrid" class="member-grid" aria-live="polite"></div>
+
+            <p id="memberStatus" class="member-note">読み込み中...</p>
+
+            <section
+              class="profile-detail-section hidden"
+              id="profileDetailSection"
+              aria-live="polite"
+            >
+              <div class="profile-detail-card">
+                <div class="profile-detail-header">
+                  <h3 id="profileDetailTitle">自己紹介</h3>
+                  <button
+                    class="close-profile-btn"
+                    id="closeProfileBtn"
+                    aria-label="自己紹介を閉じる"
+                  >
+                    ✕
+                  </button>
+                </div>
+                <div id="profileDetailContent"></div>
+              </div>
+            </section>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>© 2026 壁画アプリ</p>
+      </footer>
+    </div>
+
+    <script src="auth.js"></script>
+    <script src="common.js"></script>
+    <script src="members.js"></script>
+  </body>
+</html>

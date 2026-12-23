@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>壁画生成・サイズ変換 | 壁画アプリ</title>
+        <meta name="theme-color" content="#1b2240" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+      <style>
+      .feature-section { scroll-margin-top:1rem; margin-bottom:2.5rem; }
+      .feature-section + .feature-section { padding-top:1.5rem; border-top:2px solid var(--line); }
+      .feature-section > .container > p { margin:0; color:var(--muted); }
+      .status-message { overflow-wrap:anywhere; }
+      .form-hint { margin:0; color:var(--muted); font-size:.88rem; }
+      .file-count { font-size:.9rem; color:var(--muted); }
+      .tile-progress { display:none; width:100%; }
+      .check-row { display:flex; align-items:center; gap:.5rem; font-weight:700; }
+      .totals-panel { margin-top:1.25rem; overflow-x:auto; }
+      .totals-table { border-collapse:collapse; min-width:320px; }
+      .totals-table th, .totals-table td { border:1px solid var(--line); padding:.35rem .7rem; text-align:left; }
+      .totals-table td:nth-child(n+2) { text-align:right; }
+      .totals-sum { font-weight:700; background:var(--card); }
+      @media (max-width:768px) { .app-nav { padding-inline:.9rem; } }
+    
+      [hidden] { display:none !important; }
+      a.secondary-btn { display:inline-block; text-decoration:none; text-align:center; line-height:1.7; }
+      .legacy-panel { margin-bottom:1rem; }
+      .app-jump { display:flex; flex-wrap:wrap; gap:.6rem; width:min(960px,100%); margin:0 auto 1rem; padding-inline:1.25rem; }
+      .app-jump a { padding:.4rem .8rem; font-weight:700; text-decoration:none; background:var(--card); border:1px solid var(--line); border-radius:3px; }
+      .app-jump a:hover { box-shadow:3px 3px 0 var(--yellow); }
+      @media (max-width:768px) { .app-jump { padding-inline:.9rem; } }
+    </style>
+  </head>
+  <body data-page="wallart">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>メニュー</h2>
+        <button class="close-btn" id="closeBtn" aria-label="メニューを閉じる">
+          ✕
+        </button>
+      </div>
+      <nav class="sidebar-tabs">
+        <a class="tab-btn" data-tab="home" href="index.html">ホーム</a>
+        <a class="tab-btn" data-tab="schedule" href="schedule.html">スケジュール</a>
+        <a class="tab-btn" data-tab="members" href="members.html">壁画メンバー</a>
+        <a class="tab-btn" data-tab="tasks" href="tasks.html">作業内容</a>
+        <a class="tab-btn" data-tab="stock" href="stock.html">在庫</a>
+        <a class="tab-btn" data-tab="blueprints" href="blueprints.html">設計図</a>
+        <a class="tab-btn active" data-tab="wallart" href="wallart.html">壁画生成</a>
+        <a class="tab-btn" data-tab="others" href="others.html">その他</a>
+        <a class="tab-btn" data-tab="settings" href="settings.html">設定</a>
+      </nav>
+    </aside>
+
+    <div class="sidebar-overlay" id="overlay"></div>
+
+    <div class="main-wrapper">
+      <header class="site-header">
+        <button class="hamburger" id="hamburgerBtn" aria-label="メニューを開く">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+        <h1>
+          <a href="index.html" id="homeLink" aria-label="ホームに戻る">壁画アプリ</a>
+        </h1>
+      </header>
+
+      <main class="main-content">
+        <nav class="app-jump" aria-label="この画面の機能">
+          <a href="#resize-section">サイズ変換</a>
+          <a href="#wallart-section">壁画タイル生成</a>
+        </nav>
+        <div class="app-jump"><a class="secondary-btn" href="tools/index.html">壁画生成テスト</a></div>
+        <section class="feature-section" id="resize-section">
+          <div class="container page-panel">
+            <h2>サイズ変換</h2>
+            <p>指定した画像をPNG形式にし、縦・横・両方に合わせるパターンから選んでダウンロードできます。</p>
+            <div class="output-panel">
+              <div class="output-controls">
+                <label class="form-group" for="wallart-output-image"><span>元画像</span><input type="file" id="wallart-output-image" accept="image/*" /></label>
+                <div class="settings-row">
+                  <label class="form-group" for="wallart-output-width"><span>幅(px)</span><input type="number" id="wallart-output-width" value="840" min="1" /></label>
+                  <label class="form-group" for="wallart-output-height"><span>高さ(px)</span><input type="number" id="wallart-output-height" value="513" min="1" /></label>
+                  <label class="form-group" for="wallart-output-mode"><span>出力パターン</span><select id="wallart-output-mode"><option value="maximize" selected>大きさを最大にする</option><option value="vertical">縦に合わせる</option><option value="horizontal">横に合わせる</option><option value="stretch">縦横比を変えて両方に合わせる</option></select></label>
+                </div>
+              </div>
+              <div class="output-actions">
+                <button type="button" id="wallart-output-generate" class="primary-btn">変換する</button>
+                <button type="button" id="wallart-output-download" class="secondary-btn is-hidden">ダウンロード</button>
+                <button type="button" id="wallart-output-use" class="secondary-btn is-hidden">壁画タイル生成に使う</button>
+              </div>
+              <div class="preview-frame"><img id="wallart-output-preview" alt="生成プレビュー" /></div>
+              <p id="wallart-output-status" class="status-message" aria-live="polite">画像を選択してください。</p>
+            </div>
+          </div>
+        </section>
+        <section class="feature-section" id="wallart-section">
+          <div class="container page-panel">
+            <h2>壁画タイル生成</h2>
+            <p>画像をパレット色に変換してタイルに分割し、サーバーとこの端末に保存します。続けて、タイルから画像を復元し、その画像もサーバーとこの端末に保存します。色ごとの枚数のExcelは、自動でこの端末に保存されます。</p>
+            <p id="wallart-chief-note" class="status-message" hidden>この操作(サーバーへの保存)にはチーフ以上の権限が必要です。権限のいらない従来の画面は、下の「壁画生成テスト」から使えます。</p>
+            <form id="wallart-form" class="wallart-form">
+              <div class="form-row">
+                <label class="form-group" for="wallart-image"><span>元画像</span><input type="file" id="wallart-image" name="image" accept="image/*" required /></label>
+              </div>
+              <div class="field-grid">
+                <label class="form-group" for="wallart-one-height"><span>タイル1枚の高さ(px)</span><input type="number" id="wallart-one-height" value="9" min="1" required /></label>
+                <label class="form-group" for="wallart-one-width"><span>タイル1枚の幅(px)</span><input type="number" id="wallart-one-width" value="14" min="1" required /></label>
+                <label class="form-group" for="wallart-scale"><span>拡大倍率</span><input type="number" id="wallart-scale" value="10" min="1" required /></label>
+                <label class="form-group" for="wallart-name"><span>ファイル名の接頭辞</span><input type="text" id="wallart-name" value="tile" required /></label>
+                                <label class="form-group" for="wallart-order"><span>番号の並び順</span><select id="wallart-order"><option value="column">上から下へ、次の列へ</option><option value="row">左から右へ、次の行へ</option></select></label>
+              </div>
+              <div class="palette-panel">
+                <div><p class="palette-title">パレット（使う色）</p><p class="palette-note">デフォルトで基本の8色が登録されています。色名は編集できます。</p></div>
+                <div class="palette-controls">
+                  <label for="wallart-color-picker" class="palette-picker-label"><span>パレットへ追加する色</span><input type="color" id="wallart-color-picker" value="#ffffff" /></label>
+                  <button type="button" id="wallart-add-color" class="secondary-btn">パレットに追加</button>
+                </div>
+                <ul id="wallart-palette-list" class="palette-list"></ul>
+              </div>
+              <div class="output-actions">
+                <button type="submit" id="wallart-submit" class="primary-btn">生成して保存する</button>
+              </div>
+              <p class="form-hint">実行前に、確認のダイアログが表示されます。サーバーに保存されたタイルは、生徒側アプリの画像判定の基準画像になります(同じ番号の基準画像は上書きされます。接頭辞は「tile」のままにしてください)。ブラウザが複数ファイルのダウンロードの許可を求めたら、「許可」を選んでください。</p>
+            </form>
+            <p id="wallart-status" class="status-message" aria-live="polite">画像を選択してください。</p>
+            <progress id="wallart-progress" class="tile-progress" value="0" max="100"></progress>
+            <div id="wallart-totals" class="totals-panel" hidden></div>
+            <div class="preview-frame"><img id="wallart-preview" alt="復元した画像のプレビュー" /></div>
+          </div>
+        </section>
+        
+
+      </main>
+
+      <footer class="site-footer">
+        <p>© 2026 壁画アプリ</p>
+      </footer>
+    </div>
+
+    <script src="auth.js"></script>
+    <script src="common.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+    <script src="wallart-pdf.js"></script>
+    <script src="wallart.js"></script>
+  </body>
+</html>

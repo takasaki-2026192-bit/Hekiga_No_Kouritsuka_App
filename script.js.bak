@@ -1,0 +1,609 @@
+// サイドバーの開閉
+const hamburgerBtn = document.getElementById("hamburgerBtn");
+const sidebar = document.getElementById("sidebar");
+const overlay = document.getElementById("overlay");
+const closeBtn = document.getElementById("closeBtn");
+
+function toggleSidebar() {
+  sidebar.classList.toggle("open");
+  overlay.classList.toggle("open");
+  // ボタンを非表示にする
+  hamburgerBtn.classList.add("hidden");
+}
+
+function closeSidebar() {
+  sidebar.classList.remove("open");
+  overlay.classList.remove("open");
+  // ボタンを表示する
+  hamburgerBtn.classList.remove("hidden");
+}
+
+hamburgerBtn.addEventListener("click", toggleSidebar);
+closeBtn.addEventListener("click", closeSidebar);
+overlay.addEventListener("click", closeSidebar);
+
+// タブ切り替え
+const tabBtns = document.querySelectorAll(".tab-btn");
+const tabContents = document.querySelectorAll(".tab-content");
+const homeLink = document.getElementById("homeLink");
+const featureCards = document.querySelectorAll(".feature-card");
+
+const themeButtons = document.querySelectorAll(".theme-btn");
+const countdownText = document.getElementById("countdownText");
+const monthlyScheduleContainer = document.getElementById("monthlyScheduleContainer");
+const calendarToggleBtn = document.getElementById("calendarToggleBtn");
+const scheduleCalendarOverlay = document.getElementById("scheduleCalendarOverlay");
+const calendarContainer = document.getElementById("calendarContainer");
+const closeCalendarBtn = document.getElementById("closeCalendarBtn");
+const body = document.body;
+const otherLinks = document.querySelectorAll(".other-link");
+const todayScheduleTextEl = document.getElementById("todayScheduleText");
+
+const areaCode = "100000";
+const jmaUrl = `https://www.jma.go.jp/bosai/forecast/data/forecast/${areaCode}.json`;
+let weatherByDate = {};
+let weatherFetchError = null;
+
+function formatScheduleDate(date) {
+  const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+  return `${date.getMonth() + 1}月${date.getDate()}日 (${weekdays[date.getDay()]})`;
+}
+
+function getDateKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function getDaysInMonth(year, monthIndex) {
+  return new Date(year, monthIndex + 1, 0).getDate();
+}
+
+async function getWeather() {
+  try {
+    const response = await fetch(jmaUrl);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    const data = await response.json();
+
+    const weatherTimes = data[0].timeSeries[0].timeDefines;
+    const weatherValues = data[0].timeSeries[0].areas[0].weathers;
+    const rainTimes = data[0].timeSeries[1].timeDefines;
+    const rainValues = data[0].timeSeries[1].areas[0].pops;
+
+    weatherTimes.forEach((time, index) => {
+      const dateKey = time.slice(0, 10);
+      const weather = (weatherValues[index] || "").replace(/　/g, "");
+      weatherByDate[dateKey] = weatherByDate[dateKey] || {};
+      weatherByDate[dateKey].weather = weather;
+    });
+
+    rainTimes.forEach((time, index) => {
+      const dateKey = time.slice(0, 10);
+      const value = rainValues[index] || "-";
+      weatherByDate[dateKey] = weatherByDate[dateKey] || {};
+      weatherByDate[dateKey].rainfall = weatherByDate[dateKey].rainfall || [];
+      weatherByDate[dateKey].rainfall.push(value);
+    });
+  } catch (error) {
+    weatherFetchError = "天気情報の取得に失敗しました。";
+  }
+}
+
+const today = new Date();
+const academicYearStart = today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1;
+const academicMonths = Array.from({ length: 12 }, (_, i) => {
+  const monthIndex = (3 + i) % 12;
+  const year = academicYearStart + (monthIndex < 3 ? 1 : 0);
+  return { year, monthIndex };
+});
+
+const scheduleEvents = {
+  [getDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 3))]: ["会場確認"],
+  [getDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 2))]: ["デザイン打ち合わせ"],
+  [getDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1))]: ["資材発注"],
+  [getDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate()))]: ["壁画ラフレビュー"],
+  [getDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1))]: ["補修作業"],
+  [getDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 2))]: ["進捗写真撮影"],
+  [getDateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 10))]: ["展示準備"]
+};
+
+let selectedScheduleDateKey = getDateKey(today);
+
+function formatMonthLabel(year, monthIndex) {
+  return `${year}年${monthIndex + 1}月`;
+}
+
+function updateCountdownText() {
+  if (!countdownText) return;
+  const target = new Date(2027, 5, 5); // 2027/6/5
+  const now = new Date();
+  const diffMs = target.setHours(0, 0, 0, 0) - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const days = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+  countdownText.textContent = `翠巒祭まであと${days}日！`;
+}
+
+function updateHomeScheduleText() {
+  if (!todayScheduleTextEl) return;
+  const todayKey = getDateKey(new Date());
+  const tasks = scheduleEvents[todayKey] || [];
+  todayScheduleTextEl.textContent = tasks.length > 0 ? `今日の予定: ${tasks.join("、")}` : "今日の予定はありません。";
+}
+
+function renderScheduledCards(dateKey) {
+  const tasks = scheduleEvents[dateKey] || [];
+  return tasks.length > 0
+    ? tasks.map((task) => `<p>${task}</p>`).join("")
+    : `<p class="empty">この日の予定はありません。</p>`;
+}
+
+function buildScheduleSections() {
+  if (!monthlyScheduleContainer) return;
+
+  monthlyScheduleContainer.innerHTML = "";
+
+  academicMonths.forEach(({ year, monthIndex }) => {
+    const monthKey = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+    const monthEvents = Object.entries(scheduleEvents)
+      .filter(([dateKey]) => dateKey.startsWith(monthKey))
+      .sort(([a], [b]) => (a > b ? 1 : -1));
+
+    const monthSection = document.createElement("section");
+    monthSection.className = "month-section";
+    monthSection.dataset.month = monthKey;
+
+    monthSection.innerHTML = `
+      <div class="month-header">
+        <div>
+          <h3>${formatMonthLabel(year, monthIndex)}</h3>
+          <p>${monthEvents.length > 0 ? `${monthEvents.length}件の予定` : "この月の予定はありません。"}</p>
+        </div>
+      </div>
+      <div class="month-days">
+        ${monthEvents.length > 0 ? monthEvents.map(([dateKey]) => `
+          <button type="button" class="day-card" data-date="${dateKey}">
+            <div class="day-card-header">
+              <span class="day-card-date">${formatScheduleDate(new Date(dateKey))}</span>
+              <span class="day-card-count">${(scheduleEvents[dateKey] || []).length}件</span>
+            </div>
+            ${renderScheduledCards(dateKey)}
+          </button>
+        `).join("") : `<p class="no-events">この月の予定はまだ登録されていません。</p>`}
+      </div>
+    `;
+
+    monthlyScheduleContainer.appendChild(monthSection);
+  });
+
+  monthlyScheduleContainer.querySelectorAll(".day-card").forEach((button) => {
+    button.addEventListener("click", () => {
+      const dateKey = button.dataset.date;
+      selectScheduleDate(dateKey);
+    });
+  });
+}
+
+function buildCalendarView() {
+  if (!calendarContainer) return;
+
+  calendarContainer.innerHTML = "";
+
+  const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+
+  academicMonths.forEach(({ year, monthIndex }) => {
+    const totalDays = getDaysInMonth(year, monthIndex);
+    const monthKey = `${year}-${String(monthIndex + 1).padStart(2, "0")}`;
+    const firstDayIndex = new Date(year, monthIndex, 1).getDay();
+
+    const monthPanel = document.createElement("div");
+    monthPanel.className = "calendar-month";
+    monthPanel.innerHTML = `
+      <div class="calendar-month-header">
+        <h4>${formatMonthLabel(year, monthIndex)}</h4>
+      </div>
+      <div class="calendar-weekdays">
+        ${weekdays.map((weekday) => `<div>${weekday}</div>`).join("")}
+      </div>
+      <div class="calendar-days">
+        ${Array.from({ length: firstDayIndex }, () => `<span class="calendar-day empty"></span>`).join("")}
+        ${Array.from({ length: totalDays }, (_, index) => {
+          const day = index + 1;
+          const dateKey = `${monthKey}-${String(day).padStart(2, "0")}`;
+          const hasEvent = !!scheduleEvents[dateKey];
+          return `<button type="button" class="calendar-day ${hasEvent ? "has-event" : ""}" data-date="${dateKey}">${day}</button>`;
+        }).join("")}
+      </div>
+    `;
+
+    calendarContainer.appendChild(monthPanel);
+  });
+
+  calendarContainer.querySelectorAll(".calendar-day").forEach((button) => {
+    button.addEventListener("click", () => {
+      const dateKey = button.dataset.date;
+      navigateToScheduleDate(dateKey);
+    });
+  });
+}
+
+function openCalendarOverlay() {
+  if (!scheduleCalendarOverlay) return;
+  scheduleCalendarOverlay.classList.remove("hidden");
+  scheduleCalendarOverlay.setAttribute("aria-hidden", "false");
+  if (calendarToggleBtn) {
+    calendarToggleBtn.style.display = "none";
+  }
+}
+
+function closeCalendarOverlay() {
+  if (!scheduleCalendarOverlay) return;
+  scheduleCalendarOverlay.classList.add("hidden");
+  scheduleCalendarOverlay.setAttribute("aria-hidden", "true");
+  if (calendarToggleBtn) {
+    calendarToggleBtn.style.display = "inline-block";
+  }
+}
+
+function selectScheduleDate(dateKey, scroll = true) {
+  selectedScheduleDateKey = dateKey;
+
+  monthlyScheduleContainer.querySelectorAll(".day-card.selected").forEach((item) => {
+    item.classList.remove("selected");
+  });
+
+  const targetRow = monthlyScheduleContainer.querySelector(`.day-card[data-date="${dateKey}"]`);
+  if (targetRow) {
+    targetRow.classList.add("selected");
+  }
+
+  if (scroll) {
+    const monthSection = monthlyScheduleContainer.querySelector(`[data-month="${dateKey.slice(0, 7)}"]`);
+    if (monthSection) {
+      monthSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    if (targetRow) {
+      targetRow.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+}
+
+function navigateToScheduleDate(dateKey) {
+  activateTab("schedule");
+  closeCalendarOverlay();
+  selectScheduleDate(dateKey);
+}
+
+function focusCurrentScheduleMonth() {
+  if (!monthlyScheduleContainer) return;
+  const monthKey = selectedScheduleDateKey.slice(0, 7);
+  const monthSection = monthlyScheduleContainer.querySelector(`[data-month="${monthKey}"]`);
+  if (monthSection) {
+    monthSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  monthlyScheduleContainer.querySelectorAll(".day-card.selected").forEach((item) => item.classList.remove("selected"));
+  const selectedRow = monthlyScheduleContainer.querySelector(`.day-card[data-date="${selectedScheduleDateKey}"]`);
+  if (selectedRow) {
+    selectedRow.classList.add("selected");
+    selectedRow.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
+function applyTheme(theme) {
+  if (theme === "dark") {
+    body.classList.add("dark-mode");
+  } else {
+    body.classList.remove("dark-mode");
+  }
+
+  themeButtons.forEach((button) => {
+    button.classList.toggle("active", button.getAttribute("data-theme") === theme);
+  });
+
+  localStorage.setItem("selectedTheme", theme);
+}
+
+function loadTheme() {
+  const savedTheme = localStorage.getItem("selectedTheme");
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  applyTheme(savedTheme || (prefersDark ? "dark" : "light"));
+}
+
+function applyMemberCardBorderColors() {
+  document.querySelectorAll(".member-card").forEach((card) => {
+    if (card.classList.contains("chief-card") || card.classList.contains("vice-chief-card")) {
+      card.dataset.borderColor = "";
+      return;
+    }
+
+    const studentId = card.dataset.studentId || "";
+    const fourthFromRight = studentId.at(-4);
+
+    if (fourthFromRight === "3") {
+      card.dataset.borderColor = "red";
+    } else if (fourthFromRight === "2") {
+      card.dataset.borderColor = "green";
+    } else if (fourthFromRight === "1") {
+      card.dataset.borderColor = "blue";
+    } else {
+      card.dataset.borderColor = "";
+    }
+  });
+}
+
+const profileDetailSection = document.getElementById("profileDetailSection");
+const profileDetailContent = document.getElementById("profileDetailContent");
+const profileDetailTitle = document.getElementById("profileDetailTitle");
+const closeProfileBtn = document.getElementById("closeProfileBtn");
+const memberGrid = document.getElementById("memberGrid");
+const memberStatus = document.getElementById("memberStatus");
+
+const profileData = {};
+let memberData = [];
+
+function escapeHtml(value = "") {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getInitials(name = "") {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("") || "?";
+}
+
+function renderMembers(members) {
+  if (!memberGrid) return;
+
+  memberGrid.innerHTML = "";
+
+  if (!members.length) {
+    memberGrid.innerHTML = '<p class="empty">メンバー情報はまだありません。</p>';
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+
+  members.forEach((member) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "member-card-link";
+    button.dataset.studentNumber = member.student_number || "";
+
+    button.innerHTML = `
+      <article class="member-card" data-student-id="${escapeHtml(member.student_number || "")}">
+        <div class="member-avatar">${escapeHtml(getInitials(member.name || ""))}</div>
+        <div class="member-info">
+          <h3>${escapeHtml(member.name || "名前未設定")}</h3>
+          <p class="member-role"><strong>${escapeHtml(member.role || "メンバー")}</strong></p>
+          <p class="member-student-id">学籍番号: ${escapeHtml(member.student_number || "")}</p>
+          <p>${escapeHtml(member.bio || "自己紹介はまだ登録されていません。")}</p>
+        </div>
+      </article>
+    `;
+
+    fragment.appendChild(button);
+  });
+
+  memberGrid.appendChild(fragment);
+  applyMemberCardBorderColors();
+  bindMemberCardNavigation();
+}
+
+async function loadMembers() {
+  if (!memberGrid) return;
+
+  if (memberStatus) {
+    memberStatus.textContent = "読み込み中...";
+  }
+
+  try {
+    const response = await fetch("https://takataka.msep.jp/tk17/get_members");
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    const data = await response.json();
+    memberData = Array.isArray(data) ? data.filter((member) => member && member.student_number) : [];
+    renderMembers(memberData);
+
+    if (memberStatus) {
+      memberStatus.textContent = memberData.length > 0
+        ? "各メンバーのカードをクリックすると、その人の自己紹介を表示します。"
+        : "メンバー情報はまだありません。";
+    }
+  } catch (error) {
+    console.error("メンバー情報の取得に失敗しました。", error);
+    if (memberGrid) {
+      memberGrid.innerHTML = '<p class="empty">メンバー情報を読み込めませんでした。</p>';
+    }
+    if (memberStatus) {
+      memberStatus.textContent = "メンバー情報の取得に失敗しました。";
+    }
+  }
+}
+
+function openProfileDetail(profileKeyOrMember) {
+  const data = typeof profileKeyOrMember === "string"
+    ? (profileData[profileKeyOrMember] || memberData.find((member) => member.student_number === profileKeyOrMember))
+    : profileKeyOrMember;
+
+  if (!data || !profileDetailSection || !profileDetailContent) return;
+
+  const memberName = data.name || "メンバー";
+  const role = data.role || "メンバー";
+  const studentId = data.student_number || data.studentId || "";
+  const bio = data.bio || data.quote || "自己紹介はまだ登録されていません。";
+  const imageUrl = data.image_url || "";
+
+  const url = new URL(window.location.href);
+  url.hash = `#profile-${studentId}`;
+  window.history.pushState({}, "", url);
+
+  profileDetailTitle.textContent = `${memberName}の自己紹介`;
+  profileDetailContent.innerHTML = `
+    <div class="profile-card">
+      <div class="profile-hero">
+        ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(memberName)}" class="profile-image" />` : `<div class="profile-image-placeholder">${escapeHtml(getInitials(memberName))}</div>`}
+        <div>
+          <h2>${escapeHtml(memberName)}</h2>
+          <p class="profile-role">${escapeHtml(role)}</p>
+        </div>
+      </div>
+      <div class="profile-grid">
+        <div class="profile-item"><strong>名前</strong>${escapeHtml(memberName)}</div>
+        <div class="profile-item"><strong>役職</strong>${escapeHtml(role)}</div>
+        <div class="profile-item"><strong>学籍番号</strong>${escapeHtml(studentId)}</div>
+        <div class="profile-item"><strong>自己紹介</strong>${escapeHtml(bio)}</div>
+      </div>
+    </div>
+  `;
+
+  profileDetailSection.classList.remove("hidden");
+  profileDetailSection.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function closeProfileDetail() {
+  if (!profileDetailSection) return;
+  profileDetailSection.classList.add("hidden");
+  const url = new URL(window.location.href);
+  url.hash = "";
+  window.history.pushState({}, "", url);
+}
+
+function bindMemberCardNavigation() {
+  document.querySelectorAll(".member-card-link").forEach((button) => {
+    button.addEventListener("click", () => {
+      const studentNumber = button.dataset.studentNumber;
+      const member = memberData.find((item) => item.student_number === studentNumber) || null;
+      openProfileDetail(member || studentNumber);
+    });
+  });
+}
+
+function activateTab(tabName) {
+  tabBtns.forEach((b) => b.classList.remove("active"));
+  tabContents.forEach((content) => content.classList.remove("active"));
+
+  const tabButton = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+  const tabContent = document.getElementById(`${tabName}-tab`);
+  if (tabButton) {
+    tabButton.classList.add("active");
+  }
+  if (tabContent) {
+    tabContent.classList.add("active");
+  }
+
+  // サイドバーが開いている場合は閉じてコンテンツを表示
+  if (sidebar.classList.contains("open")) {
+    closeSidebar();
+  }
+
+  // ページをスクロールして選択したコンテンツを見えるようにする
+  if (tabName === "schedule") {
+    if (tabContent) {
+      window.scrollTo({ top: tabContent.offsetTop - 20, behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  } else {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // スケジュールタブを開いたときは今日の日付を選択して表示、カレンダーアイコンを表示
+  if (tabName === "schedule") {
+    selectedScheduleDateKey = getDateKey(new Date());
+    focusCurrentScheduleMonth();
+    if (calendarToggleBtn) {
+      calendarToggleBtn.style.display = "inline-block";
+    }
+  } else {
+    if (calendarToggleBtn) {
+      calendarToggleBtn.style.display = "none";
+    }
+  }
+}
+
+themeButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    applyTheme(button.getAttribute("data-theme"));
+  });
+});
+
+if (homeLink) {
+  homeLink.addEventListener("click", (event) => {
+    event.preventDefault();
+    activateTab("home");
+  });
+}
+
+featureCards.forEach((card) => {
+  card.addEventListener("click", () => {
+    activateTab(card.dataset.tab);
+  });
+  card.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      activateTab(card.dataset.tab);
+    }
+  });
+});
+
+otherLinks.forEach((button) => {
+  button.addEventListener("click", () => {
+    activateTab(button.dataset.tab);
+  });
+});
+
+tabBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const tabName = btn.getAttribute("data-tab");
+    activateTab(tabName);
+  });
+});
+
+if (calendarToggleBtn) {
+  calendarToggleBtn.addEventListener("click", openCalendarOverlay);
+}
+if (closeCalendarBtn) {
+  closeCalendarBtn.addEventListener("click", closeCalendarOverlay);
+}
+if (scheduleCalendarOverlay) {
+  scheduleCalendarOverlay.addEventListener("click", (event) => {
+    if (event.target === scheduleCalendarOverlay) {
+      closeCalendarOverlay();
+    }
+  });
+}
+if (closeProfileBtn) {
+  closeProfileBtn.addEventListener("click", closeProfileDetail);
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    closeProfileDetail();
+  }
+});
+
+loadTheme();
+loadMembers();
+
+const initialProfile = window.location.hash.replace("#profile-", "");
+if (initialProfile) {
+  openProfileDetail(initialProfile);
+}
+
+updateCountdownText();
+getWeather().then(() => {
+  buildScheduleSections();
+  buildCalendarView();
+  focusCurrentScheduleMonth();
+  updateHomeScheduleText();
+});
+
+

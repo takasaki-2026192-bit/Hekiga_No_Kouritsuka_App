@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#1b2240" />
+    <title>ログイン | 壁画アプリ</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      .main-wrapper { margin-left: 0; }
+      .login-wrap { width: min(440px, 100%); margin: 0 auto; padding: 0 1rem; }
+      .login-card { padding: 1.4rem 1.4rem 1.6rem; background: var(--card); border: 2px solid var(--edge); border-radius: 4px; box-shadow: 6px 6px 0 var(--yellow); }
+      .login-card h2 { margin: 0 0 .3rem; font-size: 1.4rem; font-weight: 900; }
+      .login-card > p, .login-card form > p { margin: 0 0 1rem; color: var(--muted); font-size: .92rem; }
+      .login-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 1.1rem; }
+      .login-tiles i { display: block; height: 10px; }
+      .login-tiles i:nth-child(1) { background: var(--red); }
+      .login-tiles i:nth-child(2) { background: var(--yellow); }
+      .login-tiles i:nth-child(3) { background: var(--green); }
+      .login-tiles i:nth-child(4) { background: var(--blue); }
+      .login-tiles i:nth-child(5) { background: var(--pink); }
+      .login-card form { display: grid; gap: 1rem; }
+      .login-error { min-height: 1.4em; margin: 0; font-weight: 700; color: var(--red); }
+      .login-error.info { color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <div class="main-wrapper">
+      <header class="site-header">
+        <h1>壁画アプリ</h1>
+      </header>
+
+      <main class="main-content">
+        <div class="login-wrap">
+          <div class="login-card">
+            <div class="login-tiles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+            <section id="loginPanel">
+              <h2>ログイン</h2>
+              <form id="loginForm">
+                <p>学籍番号とパスワードを入力してください。</p>
+                <label class="form-group">
+                  <span>学籍番号</span>
+                  <input id="loginId" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="username" placeholder="例: 20261531" required />
+                </label>
+                <label class="form-group">
+                  <span>パスワード</span>
+                  <input id="loginPassword" type="password" autocomplete="current-password" required />
+                </label>
+                <button id="loginBtn" class="primary-btn" type="submit">ログイン</button>
+                <p id="loginMessage" class="login-error" role="alert"></p>
+              </form>
+            </section>
+
+            <section id="changePanel" hidden>
+              <h2>パスワードの変更</h2>
+              <form id="changeForm">
+                <p>初めてのログインです。自分だけのパスワードに変更してください(8文字以上)。</p>
+                <label class="form-group">
+                  <span>いまのパスワード</span>
+                  <input id="oldPassword" type="password" autocomplete="current-password" required />
+                </label>
+                <label class="form-group">
+                  <span>新しいパスワード</span>
+                  <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required />
+                </label>
+                <label class="form-group">
+                  <span>新しいパスワード(もう一度)</span>
+                  <input id="newPassword2" type="password" autocomplete="new-password" minlength="8" required />
+                </label>
+                <button id="changeBtn" class="primary-btn" type="submit">変更して進む</button>
+                <p id="changeMessage" class="login-error" role="alert"></p>
+              </form>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="auth.js"></script>
+    <script>
+      const params = new URLSearchParams(location.search);
+      // 移動先は、同じフォルダの .html だけを許可する
+      const nextPage = /^[A-Za-z0-9_-]+\.html$/.test(params.get('next') || '') ? params.get('next') : 'index.html';
+
+      const loginPanel = document.getElementById('loginPanel');
+      const changePanel = document.getElementById('changePanel');
+      const loginMessage = document.getElementById('loginMessage');
+      const changeMessage = document.getElementById('changeMessage');
+
+      function showChangePanel() {
+        loginPanel.hidden = true;
+        changePanel.hidden = false;
+        document.getElementById('oldPassword').focus();
+      }
+
+      // ---- ページを開いたときの振り分け ----
+      const existing = Auth.load();
+      if (existing && (params.get('mode') === 'change' || existing.user.must_change_password)) {
+        showChangePanel();
+      } else if (existing) {
+        location.replace(nextPage);
+      } else if (params.get('reason') === 'expired') {
+        loginMessage.className = 'login-error info';
+        loginMessage.textContent = 'ログインの有効期限が切れました。もう一度ログインしてください。';
+      }
+
+      // ---- ログイン ----
+      document.getElementById('loginForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const btn = document.getElementById('loginBtn');
+        loginMessage.className = 'login-error';
+        loginMessage.textContent = '';
+        btn.disabled = true;
+        btn.textContent = '確認中...';
+        try {
+          const res = await fetch(API_BASE + '/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              student_number: document.getElementById('loginId').value.trim(),
+              password: document.getElementById('loginPassword').value,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            loginMessage.textContent = data.error || 'ログインに失敗しました。';
+            return;
+          }
+          Auth.save(data);
+          document.getElementById('loginPassword').value = '';
+          if (data.user && data.user.must_change_password) {
+            showChangePanel();
+          } else {
+            location.replace(nextPage);
+          }
+        } catch (e) {
+          loginMessage.textContent = '通信に失敗しました。ネットワークを確認してください。';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'ログイン';
+        }
+      });
+
+      // ---- 初回のパスワード変更 ----
+      document.getElementById('changeForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const btn = document.getElementById('changeBtn');
+        changeMessage.textContent = '';
+        const oldPw = document.getElementById('oldPassword').value;
+        const newPw = document.getElementById('newPassword').value;
+        if (newPw !== document.getElementById('newPassword2').value) {
+          changeMessage.textContent = '新しいパスワードが一致しません。';
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = '変更中...';
+        try {
+          const res = await authFetch('/change_password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ old_password: oldPw, new_password: newPw }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            changeMessage.textContent = data.error || '変更に失敗しました。';
+            return;
+          }
+          const s = Auth.load();
+          if (s) {
+            s.user.must_change_password = false;
+            Auth.save(s);
+          }
+          location.replace(nextPage);
+        } catch (e) {
+          changeMessage.textContent = '通信に失敗しました。ネットワークを確認してください。';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '変更して進む';
+        }
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>壁画アプリ</title>
+        <meta name="theme-color" content="#1b2240" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="schedule">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>メニュー</h2>
+        <button class="close-btn" id="closeBtn" aria-label="メニューを閉じる">
+          ✕
+        </button>
+      </div>
+      <nav class="sidebar-tabs">
+        <a class="tab-btn" data-tab="home" href="index.html">ホーム</a>
+        <a class="tab-btn active" data-tab="schedule" href="schedule.html">スケジュール</a>
+        <a class="tab-btn" data-tab="members" href="members.html">壁画メンバー</a>
+        <a class="tab-btn" data-tab="tasks" href="tasks.html">作業内容</a>
+        <a class="tab-btn" data-tab="stock" href="stock.html">在庫</a>
+        <a class="tab-btn" data-tab="blueprints" href="blueprints.html">設計図</a>
+        <a class="tab-btn" data-tab="wallart" href="wallart.html">壁画生成</a>
+        <a class="tab-btn" data-tab="others" href="others.html">その他</a>
+        <a class="tab-btn" data-tab="settings" href="settings.html">設定</a>
+      </nav>
+    </aside>
+
+    <div class="sidebar-overlay" id="overlay"></div>
+
+    <div class="main-wrapper">
+      <header class="site-header">
+        <button class="hamburger" id="hamburgerBtn" aria-label="メニューを開く">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+        <h1>
+          <a href="index.html" id="homeLink" aria-label="ホームに戻る">壁画アプリ</a>
+        </h1>
+      </header>
+
+      <main class="main-content">
+        <section class="tab-content active" id="schedule-tab">
+          <div class="container page-panel">
+            <header class="schedule-header">
+              <div>
+                <h2>スケジュール</h2>
+                <p class="schedule-intro">
+                  今年6月から翌年7月までの予定を月別に確認できます。日付を選択すると、その日の予定がカード形式で表示されます。
+                </p>
+              </div>
+              <button
+                id="calendarToggleBtn"
+                class="calendar-button"
+                aria-label="年度カレンダーを開く"
+              >
+                カレンダー
+              </button>
+            </header>
+            <div
+              id="monthlyScheduleContainer"
+              class="monthly-schedule-container"
+            ></div>
+          </div>
+
+          <div
+            id="scheduleCalendarOverlay"
+            class="calendar-overlay hidden"
+            aria-hidden="true"
+          >
+            <div class="calendar-panel">
+              <header class="calendar-panel-header">
+                <div>
+                  <h2 id="calendarTitle"></h2>
+                  <p>
+                    日付をクリックすると、スケジュールの該当月とその日の予定を表示します。
+                  </p>
+                </div>
+                <button
+                  id="closeCalendarBtn"
+                  class="close-calendar-btn"
+                  aria-label="カレンダーを閉じる"
+                >
+                  ✕
+                </button>
+              </header>
+              <div id="calendarContainer" class="calendar-container"></div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>© 2026 壁画アプリ</p>
+      </footer>
+    </div>
+
+    <script src="auth.js"></script>
+    <script src="common.js"></script>
+    <script src="schedule.js"></script>
+  </body>
+</html>

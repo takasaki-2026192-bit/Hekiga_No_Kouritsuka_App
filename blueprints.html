@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>壁画アプリ</title>
+        <meta name="theme-color" content="#1b2240" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body data-page="blueprints">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>メニュー</h2>
+        <button class="close-btn" id="closeBtn" aria-label="メニューを閉じる">
+          ✕
+        </button>
+      </div>
+      <nav class="sidebar-tabs">
+        <a class="tab-btn" data-tab="home" href="index.html">ホーム</a>
+        <a class="tab-btn" data-tab="schedule" href="schedule.html">スケジュール</a>
+        <a class="tab-btn" data-tab="members" href="members.html">壁画メンバー</a>
+        <a class="tab-btn" data-tab="tasks" href="tasks.html">作業内容</a>
+        <a class="tab-btn" data-tab="stock" href="stock.html">在庫</a>
+        <a class="tab-btn active" data-tab="blueprints" href="blueprints.html">設計図</a>
+        <a class="tab-btn" data-tab="wallart" href="wallart.html">壁画生成</a>
+        <a class="tab-btn" data-tab="others" href="others.html">その他</a>
+        <a class="tab-btn" data-tab="settings" href="settings.html">設定</a>
+      </nav>
+    </aside>
+
+    <div class="sidebar-overlay" id="overlay"></div>
+
+    <div class="main-wrapper">
+      <header class="site-header">
+        <button class="hamburger" id="hamburgerBtn" aria-label="メニューを開く">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+        <h1>
+          <a href="index.html" id="homeLink" aria-label="ホームに戻る">壁画アプリ</a>
+        </h1>
+      </header>
+
+      <main class="main-content">
+        <section class="tab-content active" id="blueprints-tab">
+          <div class="container page-panel bp-panel">
+            <h2>設計図(壁画マップ)</h2>
+            <p>壁画番号を入れると、そのタイルの画像と場所が出ます。表は、Excel「壁画繋げ作業」と同じ並びです。</p>
+
+            <form id="bpForm" class="bp-form" novalidate>
+              <label class="form-group bp-field" for="bpNumber">
+                <span id="bpNumberLabel">壁画番号</span>
+                <input id="bpNumber" type="text" inputmode="numeric" maxlength="40" placeholder="例: 101 または 101-105" autocomplete="off" />
+              </label>
+              <button class="primary-btn" type="submit">場所を見る</button>
+              <button id="bpClear" class="secondary-btn" type="button">消す</button>
+            </form>
+
+            <div id="bpModes" class="bp-modes" role="group" aria-label="番号の見方">
+              <button type="button" class="bp-mode is-active" data-mode="col" aria-pressed="true">列ごと(壁画の番号)</button>
+              <button type="button" class="bp-mode" data-mode="row" aria-pressed="false">行ごと(参考)</button>
+            </div>
+            <p id="bpNote" class="bp-note"></p>
+
+            <div id="bpResult" class="bp-result" role="status" aria-live="polite"></div>
+
+            <div id="bpTabs" class="bp-tabs" role="tablist" aria-label="表示する列"></div>
+            <div id="bpGridWrap" class="bp-grid-wrap" tabindex="0" aria-label="壁画番号の表">
+              <table id="bpGrid" class="bp-grid"></table>
+            </div>
+            <p class="bp-hint"><span class="bp-swatch" aria-hidden="true"></span>水色の行は、5行ごとの区切りです(5・10・15…行目)。マスを押すと、そのタイルが出ます。</p>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <p>© 2026 壁画アプリ</p>
+      </footer>
+    </div>
+
+    <script src="auth.js"></script>
+    <script src="common.js"></script>
+    <script src="blueprints.js"></script>
+  </body>
+</html>

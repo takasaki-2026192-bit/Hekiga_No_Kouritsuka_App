@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>チーフ管理 | 壁画アプリ</title>
+        <meta name="theme-color" content="#1b2240" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="auth.js"></script>
+    <style>
+      [hidden] { display: none !important; }
+      .admin-tabs { display: flex; gap: .5rem; }
+      .admin-tab { min-height: 42px; padding: .4rem 1.1rem; font: inherit; font-weight: 900; color: var(--ink); background: var(--card); border: 2px solid var(--edge); border-radius: 3px; cursor: pointer; }
+      .admin-tab.active { color: var(--card); background: var(--ink); }
+      .admin-panel { display: grid; gap: 1rem; margin-top: 1rem; }
+      .admin-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .8rem; align-items: end; padding: 1rem; background: var(--card); border: 2px solid var(--edge); border-radius: 4px; }
+      .admin-list { display: grid; gap: .8rem; }
+      .admin-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .6rem; align-items: end; padding: .9rem 1rem; background: var(--card); border: 2px solid var(--edge); border-left: 10px solid var(--blue); border-radius: 4px; }
+      .admin-row.is-chief { border-left-color: var(--red); }
+      .admin-row .row-head { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; font-weight: 900; }
+      .admin-row .row-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; }
+      .admin-badge { padding: 0 .5rem; font-size: .75rem; color: #fff; background: var(--blue); border-radius: 2px; }
+      .admin-badge.warn { background: var(--yellow); color: #1b2240; }
+      .admin-badge.chief, .admin-badge.admin { background: var(--red); }
+      .admin-badge.subchief { background: var(--pink); color: #1b2240; }
+      .admin-badge.admin { background: var(--ink); color: var(--card); }
+      .admin-form .wide, .admin-row .wide { grid-column: 1 / -1; }
+      .admin-row textarea, .admin-form textarea { width: 100%; padding: .55rem .7rem; font: inherit; font-size: 16px; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: 3px; resize: vertical; }
+      .admin-row.event-row { border-left-color: var(--blue); }
+      .admin-row.event-row.c-red { border-left-color: var(--red); }
+      .admin-row.event-row.c-yellow { border-left-color: var(--yellow); }
+      .admin-row.event-row.c-green { border-left-color: var(--green); }
+      .admin-row.event-row.c-pink { border-left-color: var(--pink); }
+      .admin-row input, .admin-row select, .admin-form input, .admin-form select { width: 100%; padding: .55rem .7rem; font: inherit; font-size: 16px; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: 3px; }
+      .admin-row label, .admin-form label { display: grid; gap: .25rem; font-size: .85rem; font-weight: 700; }
+      .small-btn { min-height: 38px; padding: .3rem .9rem; box-shadow: 2px 2px 0 var(--edge); }
+      .danger-btn { background: var(--red); color: #fff; }
+      .admin-error { color: var(--red); font-weight: 700; }
+      .pw-dialog { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(27, 34, 64, .65); }
+      .pw-card { width: min(440px, 100%); padding: 1.3rem; background: var(--card); border: 2px solid var(--edge); border-radius: 4px; box-shadow: 6px 6px 0 var(--yellow); display: grid; gap: .8rem; }
+      .pw-card h3 { margin: 0; }
+      .pw-value { padding: .7rem; font: 900 1.7rem ui-monospace, Menlo, Consolas, monospace; letter-spacing: .12em; text-align: center; background: var(--soft); border: 2px dashed var(--edge); user-select: all; }
+    </style>
+  </head>
+  <body data-page="admin">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>メニュー</h2>
+        <button class="close-btn" id="closeBtn" aria-label="メニューを閉じる">
+          ✕
+        </button>
+      </div>
+      <nav class="sidebar-tabs">
+        <a class="tab-btn" data-tab="home" href="index.html">ホーム</a>
+        <a class="tab-btn" data-tab="schedule" href="schedule.html">スケジュール</a>
+        <a class="tab-btn" data-tab="members" href="members.html">壁画メンバー</a>
+        <a class="tab-btn" data-tab="tasks" href="tasks.html">作業内容</a>
+        <a class="tab-btn" data-tab="stock" href="stock.html">在庫</a>
+        <a class="tab-btn" data-tab="blueprints" href="blueprints.html">設計図</a>
+        <a class="tab-btn" data-tab="wallart" href="wallart.html">壁画生成</a>
+        <a class="tab-btn" data-tab="others" href="others.html">その他</a>
+        <a class="tab-btn" data-tab="settings" href="settings.html">設定</a>
+        <a class="tab-btn active" data-tab="admin" href="admin.html">管理(チーフ)</a>
+      </nav>
+    </aside>
+
+    <div class="sidebar-overlay" id="overlay"></div>
+
+    <div class="main-wrapper">
+      <header class="site-header">
+        <button class="hamburger" id="hamburgerBtn" aria-label="メニューを開く">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+        <h1>
+          <a href="index.html" id="homeLink" aria-label="ホームに戻る">壁画アプリ</a>
+        </h1>
+      </header>
+
+      <main class="main-content">
+        <p><a class="secondary-btn" href="assign.html">担当の割り振り(図で指定)</a></p>
+        <section class="tab-content active" id="admin-tab">
+          <div class="container page-panel">
+            <h2>チーフ管理</h2>
+            <p id="adminDenied" hidden>この画面は、チーフ以上の人だけが使えます。</p>
+            <div id="adminBody" hidden>
+              <div class="admin-tabs" role="tablist">
+                <button type="button" class="admin-tab active" data-target="membersPanel">メンバー</button>
+                <button type="button" class="admin-tab" data-target="eventsPanel">予定</button>
+              </div>
+
+              <section id="membersPanel" class="admin-panel">
+                <form id="memberAddForm" class="admin-form">
+                  <label>学籍番号<input id="addSn" inputmode="numeric" maxlength="8" pattern="[0-9]{8}" placeholder="例: 20261531" required /></label>
+                  <label>名前<input id="addName" maxlength="50" required /></label>
+                  <label>役職<select id="addPerm"></select></label>
+                  <button type="submit" class="primary-btn">メンバーを追加</button>
+                </form>
+                <p id="memberStatus" class="status-message"></p>
+                <div id="memberAdminList" class="admin-list"></div>
+              </section>
+
+              <section id="eventsPanel" class="admin-panel" hidden>
+                <form id="eventAddForm" class="admin-form">
+                  <label>日付<input id="addDate" type="date" required /></label>
+                  <label>予定<input id="addTitle" maxlength="100" required /></label>
+                  <label>色<select id="addColor"></select></label>
+                  <label class="wide">詳細(任意)<textarea id="addDetail" maxlength="1000" rows="2"></textarea></label>
+                  <button type="submit" class="primary-btn">予定を追加</button>
+                </form>
+                <p id="eventStatus" class="status-message"></p>
+                <div id="eventAdminList" class="admin-list"></div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <div id="pwDialog" class="pw-dialog" hidden>
+          <div class="pw-card" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+            <h3 id="pwTitle">初期パスワード</h3>
+            <p id="pwWho"></p>
+            <div id="pwValue" class="pw-value"></div>
+            <p>この画面を閉じると、二度と表示できません。本人に渡してください(初回ログイン時に変更を求められます)。</p>
+            <div class="output-actions">
+              <button type="button" id="pwCopy" class="secondary-btn">コピー</button>
+              <button type="button" id="pwClose" class="primary-btn">閉じる</button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        <p>© 2026 壁画アプリ</p>
+      </footer>
+    </div>
+
+    <script src="common.js"></script>
+    <script src="admin.js"></script>
+    <script src="admin-settings.js"></script>
+    <script src="admin-tasks.js"></script>
+    <script src="admin-assignments.js"></script>
+  </body>
+</html>
